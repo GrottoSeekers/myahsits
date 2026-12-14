@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../lib/thumb';
 // MYAH admin (standalone, bookmarkable: myahsits.com/admin). Founders only:
 // review members' photo ID against their selfie. Linked from the email sent
 // when a new check arrives.
@@ -273,7 +274,7 @@ const rows = await Promise.all(pending.map(async (p) => ({
       {rows.map((r) => (
         <div class="card" data-check={r.id}>
           <div class="who">
-            {r.pic ? <img src={r.pic} alt="" /> : <span class="ini">{r.name.slice(0, 1)}</span>}
+            {r.pic ? <img src={thumbUrl(r.pic)} alt="" loading="lazy" decoding="async" /> : <span class="ini">{r.name.slice(0, 1)}</span>}
             <div>
               <h2>{r.name}</h2>
               <p>{r.side}{r.location ? ' · ' + r.location : ''}{r.when ? ' · sent ' + r.when : ''} · <a href={'/' + r.slug} target="_blank" rel="noopener">View profile</a></p>

@@ -231,6 +231,7 @@ const email =
   </main>
 </div>
 
+<script is:inline src="/photo-prep.js"></script>
 <script is:inline>
 (() => {
   // Live preview — ported from the design's script (state → DOM render).
@@ -325,28 +326,10 @@ const email =
 
   // Photo: preview immediately, then compress before upload (existing save logic).
   let compressed = null;
-  const compressImage = (file, maxW, maxH, quality) => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > maxW || height > maxH) {
-        const ratio = Math.min(maxW / width, maxH / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) { resolve(file); return; }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => {
-        if (!blob) { resolve(file); return; }
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-      }, 'image/jpeg', quality);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+  // Shrunk in the browser with a ~400px small copy (public/photo-prep.js).
+  const preparePhoto = (file, max, quality) => (window.myahPhotos
+    ? window.myahPhotos.prepare(file, { max, quality })
+    : Promise.resolve({ full: file, thumb: null })).catch(() => ({ full: file, thumb: null }));
 
   const file = q('[data-file]');
   const fileLabel = q('[data-file-label]');
@@ -361,18 +344,20 @@ const email =
     fileLabel.style.borderColor = '#2f5d45';
     fileLabel.style.background = 'rgba(110,84,56,.06)';
     setState({ pic: URL.createObjectURL(f) });
-    try { compressed = await compressImage(f, 1200, 1200, 0.8); } catch { compressed = null; }
+    compressed = preparePhoto(f, 1200, 0.8); // a promise; awaited on submit
   });
 
   const form = q('[data-create]');
   const submitBtn = q('[data-submit]');
-  form && form.addEventListener('submit', e => {
+  form && form.addEventListener('submit', async e => {
     show();
     if (!compressed) return; // plain multipart POST
     e.preventDefault();
-    const fd = new FormData(form);
-    fd.set('profile_pic', compressed, compressed.name);
     submitBtn.disabled = true;
+    const c = await compressed;
+    const fd = new FormData(form);
+    fd.set('profile_pic', c.full, c.full.name);
+    if (c.thumb) fd.set('profile_pic_sm', c.thumb, c.thumb.name);
     submitBtn.textContent = 'Creating…';
     loader.style.opacity = '1';
     loader.style.pointerEvents = 'all';
@@ -387,7 +372,7 @@ const email =
     missing: 'Please fill in your name and URL.',
     slug_taken: 'That URL is already taken — try another.',
     slug_invalid: 'URL can only contain lowercase letters, numbers, and hyphens.',
-    file_too_large: 'Photo must be under 5 MB.',
+    file_too_large: 'That photo is too large to upload. Please choose a smaller one.',
     server: 'Something went wrong. Please try again.'
   };
   const err = new URLSearchParams(location.search).get('error');

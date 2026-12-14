@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../lib/thumb';
 // An owner's public page — what a sitter sees at myahsits.com/<slug>.
 // /[slug] hands owners over to this page (Astro.rewrite), so the address stays
 // myahsits.com/<slug>; opening /owner-page/<slug> directly redirects there.
@@ -427,7 +428,7 @@ const premiumProps = {
           {pets.map((x: any) => (
             <article class="op-pet">
               <div class="pic">
-                {x.photo_url ? <img src={local(x.photo_url)} alt={esc(x.name)} /> : <span>{initials(esc(x.name))}</span>}
+                {x.photo_url ? <img src={thumbUrl(local(x.photo_url))} alt={esc(x.name)} loading="lazy" decoding="async" /> : <span>{initials(esc(x.name))}</span>}
               </div>
               <div class="body">
                 <h3>{esc(x.name)}</h3>
@@ -472,7 +473,7 @@ const premiumProps = {
         <div class="op-rule"></div>
         <div class="op-gal" data-gal>
           {gallery.map((g, gi) => (
-            <button type="button" class={gi >= GAL_FIRST ? 'op-more' : undefined} data-lightbox={g.src} aria-label={g.cap || g.alt || 'Open photo'}><img src={g.src} alt={g.alt} loading="lazy" />{g.cap && <span class="op-cap">{g.cap}</span>}</button>
+            <button type="button" class={gi >= GAL_FIRST ? 'op-more' : undefined} data-lightbox={g.src} aria-label={g.cap || g.alt || 'Open photo'}><img src={g.src} alt={g.alt} loading="lazy" decoding="async" />{g.cap && <span class="op-cap">{g.cap}</span>}</button>
           ))}
         </div>
         {gallery.length > GAL_FIRST && <button type="button" class="op-show-all" data-show-all>Show all {gallery.length} photos</button>}

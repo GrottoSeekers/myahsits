@@ -4,6 +4,7 @@ import type { APIRoute } from 'astro';
 import { getSession } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
 import { accountFor } from '../../../lib/account';
+import { formFile, newPhotoPath, photoFits, storePhoto } from '../../../lib/photo-store';
 
 export const POST: APIRoute = async ({ request, redirect }) => {
   try {
@@ -37,21 +38,13 @@ export const POST: APIRoute = async ({ request, redirect }) => {
 
     let profilePicUrl: string | null = null;
 
-    const file = form.get('profile_pic');
-    if (file instanceof File && file.size > 0) {
-      if (file.size > 5 * 1024 * 1024) {
-        return redirect('/owner/profile/create?error=file_too_large');
-      }
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-      const path = `${session.userId}/${slug}-profile.${ext}`;
-      const buffer = new Uint8Array(await file.arrayBuffer());
-      const { error: uploadError } = await supabase.storage
-        .from('profile-pics')
-        .upload(path, buffer, { contentType: file.type, upsert: true });
-      if (!uploadError) {
-        const { data: urlData } = supabase.storage.from('profile-pics').getPublicUrl(path);
-        profilePicUrl = urlData.publicUrl;
-      }
+    // A new file name each time (never overwritten), so it can be cached for a year.
+    const file = formFile(form.get('profile_pic'));
+    if (file) {
+      if (!photoFits(file)) return redirect('/owner/profile/create?error=file_too_large');
+      try {
+        profilePicUrl = await storePhoto(file, newPhotoPath(session.userId, `${slug}-profile`, file), formFile(form.get('profile_pic_sm')));
+      } catch {}
     }
 
     const row: Record<string, unknown> = {

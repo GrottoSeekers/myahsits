@@ -728,6 +728,7 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
   </div>
 </div>
 
+<script is:inline src="/photo-prep.js"></script>
 <script is:inline define:vars={{ initial }}>
 (() => {
   const DEFAULT_THEME = { background: '#faf6ee', accent: '#2f5d45', accentLight: '#c4ab8a', text: '#2c1a0e', textSoft: '#6b4e35' };
@@ -878,7 +879,7 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
           list.map((img, i) => {
             const cap = g.key === 'gallery' ? '<input type="text" data-cap-photo="' + i + '" value="' + esc(img.cap || '') + '" maxlength="40" placeholder="Room or pet" aria-label="Name on photo ' + (i + 1) + '" class="ep-cap" />' : '';
             return '<div class="ep-tile' + (i === 0 ? ' first' : '') + '"><div class="ep-thumb">' +
-              '<button type="button" class="ep-view" data-view="' + esc(img.src) + '" aria-label="See photo ' + (i + 1) + ' big"><img src="' + esc(img.src) + '" alt="" /></button>' +
+              '<button type="button" class="ep-view" data-view="' + esc(img.src) + '" aria-label="See photo ' + (i + 1) + ' big"><img src="' + esc(sm(img.src)) + '" alt="" loading="lazy" decoding="async" /></button>' +
               (g.key === 'hero' ? '<span class="ep-cover">Cover</span>' : '') +
               (list.length > 1 ? '<span class="ep-move"><button type="button" data-mv-photo="' + g.key + ':' + i + ':-1" aria-label="Move earlier">&#8249;</button><button type="button" data-mv-photo="' + g.key + ':' + i + ':1" aria-label="Move later">&#8250;</button></span>' : '') +
               '<button type="button" data-remove-photo="' + g.key + ':' + i + '" title="Remove photo" aria-label="Remove photo" class="ep-thumb-x">&times;</button>' +
@@ -895,7 +896,7 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
       const needs = p.needs ? 'Special needs: ' + p.needs : '';
       const needsStyle = 'font-size:.84rem;color:#2f5d45;font-weight:700;line-height:1.6;margin:8px 0 0;' + (p.needs ? '' : 'display:none;');
       return '<div class="eo-pet" style="display:flex;gap:18px;align-items:flex-start;background:#faf6ee;border:1px solid rgba(110,84,56,.2);border-radius:14px;padding:20px 22px;transition:border-color .25s ease">' +
-        '<img src="' + esc(p.photo || PLACEHOLDER) + '" alt="" style="width:74px;height:74px;border-radius:12px;object-fit:cover;flex-shrink:0" />' +
+        '<img src="' + esc(sm(p.photo) || PLACEHOLDER) + '" alt="" loading="lazy" decoding="async" style="width:74px;height:74px;border-radius:12px;object-fit:cover;flex-shrink:0" />' +
         '<div style="flex:1;min-width:0">' +
           '<p style="font-family:\'Marcellus\',serif;font-size:1.1rem;color:#2c1a0e;margin:0 0 4px">' + esc(p.name) + '</p>' +
           '<p style="font-size:.82rem;color:#2f5d45;font-weight:600;margin:0 0 8px">' + esc(meta) + '</p>' +
@@ -953,12 +954,12 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
     bio.setAttribute('style', 'font-size:.66rem;line-height:1.65;margin:0;color:' + t.textSoft + ';' + (s.bio.trim() ? '' : 'font-style:italic;opacity:.5;'));
     q('[data-pv-pets]').innerHTML = s.pets.slice(0, 4).map(p =>
       '<span style="' + 'display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;font-size:.6rem;font-weight:600;background:' + t.accentLight + '26;color:' + t.text + ';' + '">' +
-        '<img src="' + esc(p.photo || PLACEHOLDER) + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover" />' + esc(p.name) +
+        '<img src="' + esc(sm(p.photo) || PLACEHOLDER) + '" alt="" loading="lazy" decoding="async" style="width:24px;height:24px;border-radius:50%;object-fit:cover" />' + esc(p.name) +
       '</span>').join('');
     q('[data-pv-amenities]').innerHTML = s.amenities.slice(0, 6).map(a =>
       '<span style="' + 'font-size:.55rem;padding:3px 8px;border-radius:4px;font-weight:600;background:' + t.accentLight + '26;color:' + t.textSoft + ';' + '">✓ ' + esc(a) + '</span>').join('');
     q('[data-pv-gallery]').innerHTML = s.gallery.slice(0, 8).map(g =>
-      '<div style="aspect-ratio:1;border-radius:4px;overflow:hidden"><img src="' + esc(g.src) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block" /></div>').join('');
+      '<div style="aspect-ratio:1;border-radius:4px;overflow:hidden"><img src="' + esc(sm(g.src)) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block" /></div>').join('');
     q('[data-pv-footer]').setAttribute('style', 'padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:' + t.text + ';');
     q('[data-pv-footer-brand]').setAttribute('style', 'font-family:\'Montserrat\',sans-serif;font-weight:500;letter-spacing:.24em;font-size:.68rem;margin:0;color:rgba(255,255,255,.75)');
     // Premium preview: the founders' page design.
@@ -1019,30 +1020,16 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
 
   // New photos are shrunk in the browser before upload: one save can carry at
   // most 4.5 MB on Vercel, and phone photos are often bigger than that alone.
-  const compressImage = (file, maxW, maxH, quality) => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > maxW || height > maxH) {
-        const ratio = Math.min(maxW / width, maxH / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) { resolve(file); return; }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => {
-        if (!blob) { resolve(file); return; }
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
-      }, 'image/jpeg', quality);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
-  const shrink = f => compressImage(f, 1600, 1600, 0.8).catch(() => f);
-  const pendingBytes = () => Object.values(pending).flat().reduce((n, f) => n + f.size, 0);
+  // Small copy of a member photo for thumbnails (lib/thumb.ts; set up in every page's head).
+  const sm = u => (window.myahThumb ? window.myahThumb(u) : u);
+  // Shrunk in the browser with a ~400px small copy (public/photo-prep.js).
+  const preparePhoto = (file, max, quality) => (window.myahPhotos
+    ? window.myahPhotos.prepare(file, { max, quality })
+    : Promise.resolve({ full: file, thumb: null })).catch(() => ({ full: file, thumb: null }));
+  // Each new photo's small copy, kept beside it until Save.
+  const smallOf = new WeakMap();
+  const shrink = f => preparePhoto(f, 1600, 0.8).then(c => { if (c.thumb) smallOf.set(c.full, c.thumb); return c.full; });
+  const pendingBytes = () => Object.values(pending).flat().reduce((n, f) => n + f.size + (smallOf.has(f) ? smallOf.get(f).size : 0), 0);
   const MAX_SAVE = 4 * 1024 * 1024;
 
   // Photos: "+ Add" opens the picker; files upload on Save.
@@ -1065,7 +1052,7 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
   const errEl = q('[data-form-error]');
   const messages = {
     missing: 'Please add your name.',
-    file_too_large: 'Photos must be under 5 MB each.',
+    file_too_large: 'That photo is too large to upload. Please choose a smaller one.',
     upload: 'Some photos failed to upload. Please try again.',
     too_many: 'That’s a lot of new photos for one save — save these first, then add more.',
     server: 'Something went wrong. Please try again.'
@@ -1154,8 +1141,12 @@ const secHead = (n: string, t: string) => `<div style="display:flex;align-items:
     };
     const fd = new FormData();
     fd.append('data', JSON.stringify(payload));
-    ['hero', 'about', 'gallery'].forEach(key => pending[key].forEach((f, n) => fd.append(key + '_new_' + n, f)));
-    pending.pet.forEach((f, n) => fd.append('pet_new_' + n, f));
+    const addFile = (field, f) => {
+      fd.append(field, f);
+      if (smallOf.has(f)) fd.append(field + '_sm', smallOf.get(f));
+    };
+    ['hero', 'about', 'gallery'].forEach(key => pending[key].forEach((f, n) => addFile(key + '_new_' + n, f)));
+    pending.pet.forEach((f, n) => addFile('pet_new_' + n, f));
 
     s.saving = true; render(); showLoader(true);
     fetch('/api/owner/profile', { method: 'POST', body: fd })

@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../lib/thumb';
 // Data: the active
 // listing and its
 // owner's profile (pets,
@@ -594,7 +595,7 @@ const dateTo =
       </div>
       <div class="ld-shots" data-shots hidden>
         <div class="ld-shots-bar"><button type="button" data-shots-close aria-label="Close">&larr; Back</button><span>{allPhotos.length} photos</span></div>
-        <div class="ld-shots-grid">{allPhotos.map((p: any) => <img src={String(p.src).replace(/^public\//, '/')} alt={p.alt || ''} loading="lazy" />)}</div>
+        <div class="ld-shots-grid">{allPhotos.map((p: any) => <img src={String(p.src).replace(/^public\//, '/')} alt={p.alt || ''} loading="lazy" decoding="async" />)}</div>
       </div>
 
       <div data-detail-grid="1" style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start">
@@ -602,7 +603,7 @@ const dateTo =
         <div style="display:flex;flex-direction:column;gap:24px">
 
           <div class="ld-host">
-            {owner.profile_pic ? <img src={owner.profile_pic} alt="" /> : <span>{initial(ownerName)}</span>}
+            {owner.profile_pic ? <img src={thumbUrl(owner.profile_pic)} alt="" /> : <span>{initial(ownerName)}</span>}
             <div>
               <b>Home of <a href={ownerHref}>{ownerFirst}</a>{ownerLoc ? ' · ' + ownerLoc : ''}</b>
               <small>{[...facts, glancePets].filter(Boolean).join(' · ')}</small>
@@ -631,7 +632,7 @@ const dateTo =
                 {petCards.map((pet) => (
                   <div style="display:flex;gap:16px;align-items:flex-start;background:#faf6ee;border:1px solid rgba(110,84,56,.2);border-radius:14px;padding:20px">
                     {pet.photo ? (
-                      <img src={pet.photo} alt={pet.name} style="width:84px;height:84px;border-radius:12px;object-fit:cover;flex-shrink:0" />
+                      <img src={thumbUrl(pet.photo)} alt={pet.name} loading="lazy" decoding="async" style="width:84px;height:84px;border-radius:12px;object-fit:cover;flex-shrink:0" />
                     ) : (
                       <span style="width:84px;height:84px;border-radius:12px;flex-shrink:0;background:rgba(110,84,56,.14);color:#2f5d45;font-family:'Marcellus',serif;font-size:2rem;display:flex;align-items:center;justify-content:center">{initial(pet.name)}</span>
                     )}
@@ -728,7 +729,7 @@ const dateTo =
           <div class="sd-card" style="background:#fff;border:1px solid rgba(110,84,56,.22);border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(44,26,14,.04);display:flex;flex-direction:column;gap:22px;transition:box-shadow .3s ease, border-color .3s ease">
             <div style="display:flex;gap:15px;align-items:center">
               {owner.profile_pic ? (
-                <img src={owner.profile_pic} alt={ownerName} style="width:58px;height:58px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
+                <img src={thumbUrl(owner.profile_pic)} alt={ownerName} loading="lazy" decoding="async" style="width:58px;height:58px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
               ) : (
                 <span style="width:58px;height:58px;border-radius:50%;flex-shrink:0;border:2px solid rgba(110,84,56,.35);background:rgba(110,84,56,.14);color:#2f5d45;font-family:'Marcellus',serif;font-size:1.4rem;display:flex;align-items:center;justify-content:center">{initial(ownerName)}</span>
               )}

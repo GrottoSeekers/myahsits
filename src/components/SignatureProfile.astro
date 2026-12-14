@@ -474,7 +474,7 @@ const themeVars = `--paper:${p.theme.bg};--forest:${p.theme.accent};--forest2:co
       <section class="sg-panel" id="photos" role="tabpanel" hidden>
         <span class="lbl">{p.head.galleryLabel}</span>
         <h2 class="sg-h serif">{split(p.head.galleryTitle)[0]}{split(p.head.galleryTitle)[1] && <>{' '}<em>{split(p.head.galleryTitle)[1]}</em></>}</h2>
-        <div class="sg-grid">{p.gallery.map((g, i) => <button type="button" class={i === p.gallery.length - 1 ? [lastWideD && 'wide-d', lastWideM && 'wide-m'].filter(Boolean).join(' ') || undefined : undefined} style={`--i:${Math.min(i, 14)}`} data-lightbox={g.src} data-alt={g.alt} aria-label={g.alt || 'Open photo'}><img src={g.src} alt={g.alt} loading="lazy" />{(g.cap || g.alt) && <span class="cap" aria-hidden="true"><b>{shortCap(g)}</b></span>}</button>)}</div>
+        <div class="sg-grid">{p.gallery.map((g, i) => <button type="button" class={i === p.gallery.length - 1 ? [lastWideD && 'wide-d', lastWideM && 'wide-m'].filter(Boolean).join(' ') || undefined : undefined} style={`--i:${Math.min(i, 14)}`} data-lightbox={g.src} data-alt={g.alt} aria-label={g.alt || 'Open photo'}><img src={g.src} alt={g.alt} loading="lazy" decoding="async" />{(g.cap || g.alt) && <span class="cap" aria-hidden="true"><b>{shortCap(g)}</b></span>}</button>)}</div>
       </section>
     )}
 
