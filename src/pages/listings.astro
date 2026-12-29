@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../lib/thumb';
 export const prerender =
   false;
 import AppNav from
@@ -96,7 +97,8 @@ function fmtDate(
 // Card details in the Airbnb style (round 3): photos, pets, short dates.
 function cardBits(l: any, lp: any, pets: any[], hero: any[], days: number) {
   const gal = Array.isArray(lp?.gallery_json) ? lp.gallery_json : [];
-  const photos = [...hero, ...gal].map((x: any) => String(x?.src || '').replace(/^public\//, '/')).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
+  // Small copies (lib/thumb.ts): the card carousel is a small image.
+  const photos = [...hero, ...gal].map((x: any) => String(x?.src || '').replace(/^public\//, '/')).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5).map(thumbUrl);
   const names = pets.map((p: any) => p?.name).filter(Boolean);
   const kinds: Record<string, number> = {};
   pets.forEach((p: any) => { const t = String(p?.type || 'pet').toLowerCase(); kinds[t] = (kinds[t] || 0) + 1; });
@@ -172,9 +174,9 @@ const listings =
         || '',
       slug:
         lp?.slug || '',
-      pic:
+      pic: thumbUrl(
         lp?.profile_pic
-        || '',
+        || ''),
       heroImg: hi,
       pets: pStr,
       petTypes: pTypes,

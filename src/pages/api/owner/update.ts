@@ -3,6 +3,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { getSession } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
+import { formFile, newPhotoPath, photoFits, removePhotos, storePhoto } from '../../../lib/photo-store';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -25,7 +26,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, slug')
+      .select('id, slug, profile_pic')
       .eq('user_id', session.userId)
       .single();
 
@@ -35,21 +36,15 @@ export const POST: APIRoute = async ({ request }) => {
 
     let profilePicUrl: string | undefined = undefined;
 
-    const file = form.get('profile_pic');
-    if (file instanceof File && file.size > 0) {
-      if (file.size > 5 * 1024 * 1024) {
+    // A new file name each time (never overwritten), so it can be cached for a year.
+    const file = formFile(form.get('profile_pic'));
+    if (file) {
+      if (!photoFits(file)) {
         return new Response(null, { status: 302, headers: { Location: '/owner/profile/edit?error=file_too_large#details' } });
       }
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-      const path = `${session.userId}/profile.${ext}`;
-      const buffer = new Uint8Array(await file.arrayBuffer());
-      const { error: uploadError } = await supabase.storage
-        .from('profile-pics')
-        .upload(path, buffer, { contentType: file.type, upsert: true });
-      if (!uploadError) {
-        const { data: urlData } = supabase.storage.from('profile-pics').getPublicUrl(path);
-        profilePicUrl = urlData.publicUrl;
-      }
+      try {
+        profilePicUrl = await storePhoto(file, newPhotoPath(session.userId, 'profile', file), formFile(form.get('profile_pic_sm')));
+      } catch {}
     }
 
     const amenities = form.getAll('amenities') as string[];
@@ -67,6 +62,12 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (error) {
       return new Response(null, { status: 302, headers: { Location: '/owner/profile/edit?error=server#details' } });
+    }
+
+    // The old picture is no longer used: delete it if it was in this member's folder.
+    const old = (profile as any).profile_pic as string | null;
+    if (profilePicUrl && old && old !== profilePicUrl && old.includes(`/profile-pics/${session.userId}/`)) {
+      await removePhotos([old]);
     }
 
     return new Response(null, { status: 302, headers: { Location: '/owner/profile/edit?saved=details#details' } });

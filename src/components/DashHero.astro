@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../lib/thumb';
 // Dashboard welcome banner in MYAH's own colours (owner, round 3: no dark
 // header): cream card, the greeting, their page link and main actions, with
 // their own top photo on the side carrying the page-complete ring. Used on the sitter and owner dashboards.
@@ -39,7 +40,7 @@ const R = 46, C = 2 * Math.PI * R;
     <p class="dh-kick"><i></i>{p.kicker}</p>
     <h1 class="dh-h">Welcome back, <em>{p.first}</em></h1>
     <div class="dh-who">
-      <img src={p.avatar} alt="" />
+      <img src={thumbUrl(p.avatar)} alt="" />
       <div>
         {p.line && <p>{p.line}</p>}
         <a href={p.href} target="_blank" rel="noopener">{p.url} <span aria-hidden="true">↗</span></a>

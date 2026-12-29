@@ -3,6 +3,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { getSession } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
+import { formFile, newPhotoPath, photoFits, removePhotos, storePhoto } from '../../../lib/photo-store';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -45,23 +46,18 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       for (const file of files) {
-        if (file.size > 5 * 1024 * 1024) {
+        if (!photoFits(file)) {
           return new Response(null, { status: 302, headers: { Location: `/profile/edit?error=file_too_large#${anchor}` } });
         }
       }
 
       const pos = (form.get('pos') as string)?.trim() || 'center';
 
+      // Each photo's small copy comes as files_sm_<n> (n = its place in "files").
       const uploads = await Promise.all(files.map(async (file, i) => {
-        const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-        const path = `${session.userId}/${category}-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-        const buffer = new Uint8Array(await file.arrayBuffer());
-        const { error: uploadError } = await supabase.storage
-          .from('profile-pics')
-          .upload(path, buffer, { contentType: file.type, upsert: true });
-        if (uploadError) return null;
-        const { data: urlData } = supabase.storage.from('profile-pics').getPublicUrl(path);
-        return urlData.publicUrl;
+        try {
+          return await storePhoto(file, newPhotoPath(session.userId, `${category}-${i}`, file), formFile(form.get(`files_sm_${i}`)));
+        } catch { return null; }
       }));
 
       const failed = uploads.some(u => u === null);
@@ -131,12 +127,7 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       const removed = images[index];
-      if (removed?.src) {
-        const storagePath = removed.src.split('/profile-pics/')[1];
-        if (storagePath) {
-          await supabase.storage.from('profile-pics').remove([decodeURIComponent(storagePath)]);
-        }
-      }
+      if (removed?.src) await removePhotos([removed.src]);
 
       images.splice(index, 1);
 

@@ -2,15 +2,14 @@ export const prerender = false;
 
 import type { APIRoute } from 'astro';
 import { getSession } from '../../../lib/auth';
-import { supabase } from '../../../lib/supabase';
 import { getAccount } from '../../../lib/account';
 import { safeUpdate, jsonArr, jsonObj } from '../../../lib/db';
 import { cleanHome } from '../../../lib/home';
+import { newPhotoPath, photoFits, removePhotos, storePhoto } from '../../../lib/photo-store';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-const MAX_FILE = 5 * 1024 * 1024;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const THEME_KEYS: Record<string, string> = {
   background: 'background', accent: 'accent', accentLight: 'accent_light', text: 'text', textSoft: 'text_soft',
@@ -24,10 +23,6 @@ const IMAGE_COLUMNS: Record<string, string> = { hero: 'hero_images_json', about:
 
 const str = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const arr = jsonArr;
-const storagePath = (url: string) => {
-  const p = url.split('/profile-pics/')[1];
-  return p ? decodeURIComponent(p) : null;
-};
 
 // Saves the whole /owner/profile/edit page in one go (the design has a single
 // "Save changes" bar). Multipart body:
@@ -37,6 +32,7 @@ const storagePath = (url: string) => {
 //                 images.* and pets[] items are either an existing entry (kept by src /
 //                 photo_url) or { new: n } pointing at an uploaded file.
 //   hero_new_n, about_new_n, gallery_new_n, pet_new_n   the new files
+//   <same>_sm                                           their ~400px copies (optional)
 export const POST: APIRoute = async ({ request }) => {
   try {
     const session = await getSession(request);
@@ -59,18 +55,13 @@ export const POST: APIRoute = async ({ request }) => {
     const files: Record<string, File> = {};
     for (const [k, v] of form.entries()) {
       if (v instanceof File && v.size > 0) {
-        if (v.size > MAX_FILE) return json({ error: 'file_too_large' }, 400);
+        if (!photoFits(v)) return json({ error: 'file_too_large' }, 400);
         files[k] = v;
       }
     }
-    const upload = async (file: File, prefix: string) => {
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-      const path = `${session.userId}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const buffer = new Uint8Array(await file.arrayBuffer());
-      const { error } = await supabase.storage.from('profile-pics').upload(path, buffer, { contentType: file.type, upsert: true });
-      if (error) throw new Error('upload: ' + error.message);
-      return supabase.storage.from('profile-pics').getPublicUrl(path).data.publicUrl;
-    };
+    // field = the form field of the photo; its small copy is field + '_sm'.
+    const upload = (field: string, prefix: string) =>
+      storePhoto(files[field], newPhotoPath(session.userId, prefix, files[field]), files[field + '_sm']);
 
     const toRemove: string[] = [];
     const updates: Record<string, any> = {
@@ -124,9 +115,8 @@ export const POST: APIRoute = async ({ request }) => {
         // Gallery photos can carry a short name shown on the photo (e.g. "Garden").
         const cap = key === 'gallery' ? str(item?.cap, 40) : '';
         if (item && typeof item.new === 'number') {
-          const file = files[`${key}_new_${item.new}`];
-          if (!file) continue;
-          const src = await upload(file, key);
+          if (!files[`${key}_new_${item.new}`]) continue;
+          const src = await upload(`${key}_new_${item.new}`, key);
           next.push(key === 'hero' ? { src, pos: 'center' } : { src, alt: '', ...(cap ? { cap } : {}) });
         } else if (item && bySrc.has(item.src)) {
           const img = { ...(bySrc.get(item.src) as any) };
@@ -148,7 +138,7 @@ export const POST: APIRoute = async ({ request }) => {
       const original = typeof p.index === 'number' ? currentPets[p.index] : null;
       let photo_url: string | null = original?.photo_url ?? null;
       if (typeof p.new === 'number' && files[`pet_new_${p.new}`]) {
-        photo_url = await upload(files[`pet_new_${p.new}`], 'pet');
+        photo_url = await upload(`pet_new_${p.new}`, 'pet');
       }
       nextPets.push({
         ...(original || {}),
@@ -169,10 +159,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (error) return json({ error: 'server', detail: error.message }, 500);
 
     // Tidy up removed files from storage (best effort).
-    const paths = toRemove.map(storagePath).filter((p): p is string => !!p);
-    if (paths.length) {
-      try { await supabase.storage.from('profile-pics').remove(paths); } catch {}
-    }
+    await removePhotos(toRemove);
 
     return json({ ok: true });
   } catch (e) {

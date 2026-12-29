@@ -6,14 +6,14 @@
   window.sitCard = function (s, saved, i) {
     var pics = (s.photos && s.photos.length ? s.photos : []).slice(0, 5);
     var track = pics.length
-      ? '<div class="sc-track">' + pics.map(function (p, k) { return '<img src="' + esc(p) + '" alt="" loading="' + (k ? 'lazy' : 'eager') + '" />'; }).join('') + '</div>'
+      ? '<div class="sc-track">' + pics.map(function (p, k) { return '<img src="' + esc(p) + '" alt="" loading="lazy" decoding="async" />'; }).join('') + '</div>'
       : '<div class="sc-noimg">' + esc((s.owner || 'M').charAt(0)) + '</div>';
     return '<a href="/listings/' + esc(s.id) + '" class="sc" style="animation-delay:' + Math.min(i || 0, 8) * 40 + 'ms">' +
       '<div class="sc-pics">' + track +
         (s.badge ? '<span class="sc-badge">' + esc(s.badge) + '</span>' : '') +
         (s.canSave ? '<button type="button" class="sc-heart" data-heart="' + esc(s.id) + '" aria-pressed="' + (saved ? 'true' : 'false') + '" aria-label="Save this sit">' + HEART + '</button>' : '') +
         (pics.length > 1 ? '<button type="button" class="sc-nav l" data-nav="-1" aria-label="Previous photo">&#8249;</button><button type="button" class="sc-nav r" data-nav="1" aria-label="Next photo">&#8250;</button><div class="sc-dots">' + pics.map(function (_, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') +
-        (s.pic ? '<img class="sc-host" src="' + esc(s.pic) + '" alt="" />' : '') +
+        (s.pic ? '<img class="sc-host" src="' + esc(s.pic) + '" alt="" loading="lazy" decoding="async" />' : '') +
       '</div>' +
       '<div class="sc-body">' +
         '<div class="sc-top"><span>' + esc(s.location || 'Somewhere lovely') + '</span><span>' + (s.rating ? '★ ' + esc(s.rating) : esc(s.nights)) + '</span></div>' +

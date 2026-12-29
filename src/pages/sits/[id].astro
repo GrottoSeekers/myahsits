@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../lib/thumb';
 // Data: the `sits` row
 // (listing, sitter,
 // conversation and
@@ -747,7 +748,7 @@ const navSide =
                 {petCards.map((p) => (
                   <div data-pet="1" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;background:#faf6ee;border:1px solid rgba(110,84,56,.2);border-radius:14px;padding:22px 24px">
                     <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
-                      <img src={p.photo} alt="" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35)" />
+                      <img src={thumbUrl(p.photo)} alt="" loading="lazy" decoding="async" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35)" />
                       <p style="font-family:'Marcellus',serif;font-size:1.05rem;color:#2c1a0e;margin:0;text-align:center">{p.name}</p>
                     </div>
                     <div style="min-width:0">
@@ -817,7 +818,7 @@ const navSide =
             <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px">
               {people.map((p) => (
                 <div style="display:flex;gap:13px;align-items:center">
-                  <img src={p.photo} alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
+                  <img src={thumbUrl(p.photo)} alt="" loading="lazy" decoding="async" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
                   <div style="min-width:0">
                     <p style="font-size:.95rem;font-weight:600;color:#2c1a0e;margin:0 0 2px">{p.name}</p>
                     <p style="font-size:.8rem;color:#6b4e35;margin:0">{p.role}</p>

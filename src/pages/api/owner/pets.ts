@@ -3,6 +3,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { getSession } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
+import { formFile, newPhotoPath, photoFits, removePhotos, storePhoto } from '../../../lib/photo-store';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -37,21 +38,14 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       let photo_url: string | null = null;
-      const file = form.get('pet_photo');
-      if (file instanceof File && file.size > 0) {
-        if (file.size > 5 * 1024 * 1024) {
+      const file = formFile(form.get('pet_photo'));
+      if (file) {
+        if (!photoFits(file)) {
           return new Response(null, { status: 302, headers: { Location: '/owner/profile/edit?error=file_too_large#pets' } });
         }
-        const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-        const path = `${session.userId}/pet-${Date.now()}.${ext}`;
-        const buffer = new Uint8Array(await file.arrayBuffer());
-        const { error: uploadError } = await supabase.storage
-          .from('profile-pics')
-          .upload(path, buffer, { contentType: file.type, upsert: true });
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from('profile-pics').getPublicUrl(path);
-          photo_url = urlData.publicUrl;
-        }
+        try {
+          photo_url = await storePhoto(file, newPhotoPath(session.userId, 'pet', file), formFile(form.get('pet_photo_sm')));
+        } catch {}
       }
 
       pets.push({ name, type, breed, age, temperament, special_needs, photo_url });
@@ -63,12 +57,7 @@ export const POST: APIRoute = async ({ request }) => {
         return new Response(null, { status: 302, headers: { Location: '/owner/profile/edit?error=server#pets' } });
       }
       const removed = pets[index];
-      if (removed?.photo_url) {
-        const storagePath = removed.photo_url.split('/profile-pics/')[1];
-        if (storagePath) {
-          await supabase.storage.from('profile-pics').remove([decodeURIComponent(storagePath)]);
-        }
-      }
+      if (removed?.photo_url) await removePhotos([removed.photo_url]);
       pets.splice(index, 1);
     }
 

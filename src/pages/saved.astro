@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../lib/thumb';
 // Data: `saved_sits` for
 // the signed-in sitter,
 // joined to the listing
@@ -228,9 +229,10 @@ const sits = saved
         o.name || 'Owner',
       location:
         o.location || '',
-      pic:
+      // Small copy (lib/thumb.ts): it shows on a card.
+      pic: thumbUrl(
         hero[0]?.src ||
-        o.profile_pic ||
+        o.profile_pic) ||
         '/images/' +
           'logo-tile.png',
       dates:
@@ -443,7 +445,7 @@ const channels = {
         : x.status === 'filled' ? 'Taken — someone else got it'
         : hasFree ? 'Outside the dates you marked free' : 'No free dates marked yet';
       return '<a href="/listings/' + esc(x.id) + '" class="sc' + (x.status === 'filled' ? ' sv-dim' : '') + '" style="animation-delay:' + Math.min(i, 8) * 40 + 'ms">' +
-        '<div class="sc-pics"><div class="sc-track"><img src="' + esc(x.pic) + '" alt="" /></div>' +
+        '<div class="sc-pics"><div class="sc-track"><img src="' + esc(x.pic) + '" alt="" loading="lazy" decoding="async" /></div>' +
           '<span class="sc-badge sv-st sv-' + x.status + '">' + st.label + '</span>' +
           '<button type="button" class="sc-heart" data-unsave="' + esc(x.id) + '" aria-pressed="true" aria-label="Remove from saved">' + HEART + '</button>' +
         '</div>' +

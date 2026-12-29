@@ -314,7 +314,9 @@ const myProfileId =
     if (d.toDateString() === y.toDateString()) return 'Yesterday';
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   };
-  const avatar = p => p || '/images/avatar-cream.png';
+  // Small copies of member photos (lib/thumb.ts; window.myahThumb is set up in the page head).
+  const sm = u => (window.myahThumb ? window.myahThumb(u) : u);
+  const avatar = p => sm(p) || '/images/avatar-cream.png';
 
   let conversations = [];
   let active = initialConv || null;
@@ -343,7 +345,7 @@ const myProfileId =
       const mine = last && last.sender_profile_id === myProfileId;
       const tick = mine ? '<i class="wa-tick' + (last.read_at ? ' read' : '') + '">' + (last.read_at ? '✓✓' : '✓') + '</i>' : '';
       return '<button type="button" data-conv="' + esc(c.id) + '" class="wa-row' + (on ? ' on' : '') + (unread ? ' unread' : '') + '">' +
-        '<img src="' + esc(avatar(c.other && c.other.profile_pic)) + '" alt="" />' +
+        '<img src="' + esc(avatar(c.other && c.other.profile_pic)) + '" alt="" loading="lazy" decoding="async" />' +
         '<span class="wa-mid">' +
           '<span class="wa-top"><b>' + esc((c.other && c.other.name) || 'Unknown') + '</b><small>' + esc(last ? listTime(last.created_at) : '') + '</small></span>' +
           '<span class="wa-sit">' + esc((c.listing && c.listing.title) || '') + '</span>' +
@@ -535,7 +537,7 @@ const myProfileId =
     if (!box) return;
     const s = m.sender || {};
     const av = s.profile_pic
-      ? '<img src="' + esc(s.profile_pic) + '" class="msg-toast-avatar" />'
+      ? '<img src="' + esc(sm(s.profile_pic)) + '" class="msg-toast-avatar" decoding="async" />'
       : '<div class="msg-toast-avatar-ph">' + esc((s.name || '?').charAt(0).toUpperCase()) + '</div>';
     const t = document.createElement('a');
     t.href = '#';

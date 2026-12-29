@@ -10,6 +10,7 @@ import type { APIRoute } from 'astro';
 import { randomBytes } from 'node:crypto';
 import { supabase } from '../../lib/supabase';
 import { rateLimit } from '../../lib/antibot';
+import { PHOTO_CACHE, photoFits } from '../../lib/photo-store';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -29,18 +30,21 @@ export const POST: APIRoute = async ({ request }) => {
       .slice(0, MAX_FILES);
     const folder = 'enquiries/' + randomBytes(12).toString('hex');
     const urls: { kind: 'pet' | 'home'; url: string }[] = [];
-    let total = 0;
+    let total = 0, tooLarge = 0;
     for (const f of files) {
+      // The page shrinks photos first; anything still too large is not stored.
+      if (!photoFits(f)) { tooLarge++; continue; }
       total += f.size;
       if (total > MAX_TOTAL) break;
       const name = String(f.name || 'photo.jpg').replace(/[^\w.-]+/g, '-').slice(0, 40);
       const path = `${folder}/${name}`;
       const { error } = await supabase.storage.from('profile-pics')
-        .upload(path, new Uint8Array(await f.arrayBuffer()), { contentType: f.type, upsert: true });
+        .upload(path, new Uint8Array(await f.arrayBuffer()), { contentType: f.type, cacheControl: PHOTO_CACHE, upsert: false });
       if (error) continue;
       const { data } = supabase.storage.from('profile-pics').getPublicUrl(path);
       urls.push({ kind: name.startsWith('home') ? 'home' : 'pet', url: data.publicUrl });
     }
+    if (!urls.length && tooLarge) return json({ error: 'Those photos are too large to upload. Please choose smaller ones.' }, 400);
     if (!urls.length) return json({ error: 'Photos could not be uploaded' }, 500);
     return json({ ok: true, photos: urls });
   } catch {

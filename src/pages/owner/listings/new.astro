@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../../lib/thumb';
 export const prerender =
   false;
 import IdGate from
@@ -295,10 +296,10 @@ const pulled = [
             <div style="padding:20px 24px;border-bottom:1px solid rgba(110,84,56,.2)">
               <p style="font-size:.7rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6e5438;margin:0">How sitters will see it</p>
             </div>
-            <div class="lf-cover"><img src={coverPic} alt="" /><span class="lf-tag">Sit in the home</span><img class="lf-host" src={pic} alt="" /></div>
+            <div class="lf-cover"><img src={thumbUrl(coverPic)} alt="" /><span class="lf-tag">Sit in the home</span><img class="lf-host" src={thumbUrl(pic)} alt="" /></div>
             <div style="padding:22px 24px 26px;background:#faf6ee;display:flex;flex-direction:column;gap:16px">
               <div style="display:flex;gap:14px;align-items:flex-start">
-                <img src={pic} alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
+                <img src={thumbUrl(pic)} alt="" loading="lazy" decoding="async" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(110,84,56,.35)" />
                 <div style="flex:1;min-width:0">
                   <p data-pv-title="1" style="font-family:'Marcellus',serif;font-size:1.08rem;color:#2c1a0e;margin:0 0 4px;line-height:1.3">Your listing title appears here</p>
                   <p style="font-size:.8rem;color:#2f5d45;font-weight:600;margin:0">{ownerLine}</p>

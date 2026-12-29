@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../../lib/thumb';
 export const prerender =
   false;
 import AppNav from
@@ -443,7 +444,7 @@ const REV_FIRST = 6;
               <div style="margin-bottom:30px">
                 <span style="display:block;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5c3d20;margin-bottom:12px">Profile photo</span>
                 <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-                  <img data-pic-preview="1" src={pic} alt="" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35);flex-shrink:0" />
+                  <img data-pic-preview="1" src={thumbUrl(pic)} alt="" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35);flex-shrink:0" />
                   <span class="ep-photo-wrap" style="position:relative;display:inline-flex">
                     <input data-pic="1" type="file" name="profile_pic" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2;width:100%;height:100%" />
                     <button type="button" tabindex="-1" class="ep-photo-btn" style="display:inline-flex;align-items:center;gap:10px;font-family:'Montserrat',sans-serif;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5c3d20;background:#faf6ee;border:1.5px dashed rgba(110,84,56,.5);border-radius:50px;padding:13px 26px;cursor:pointer;transition:background .25s ease, border-color .25s ease, color .25s ease">Change photo</button>
@@ -489,7 +490,7 @@ const REV_FIRST = 6;
                   {g.images.map((img, i) => (
                     <div class="ep-tile" data-idx={String(i)} draggable="true">
                       <div class="ep-thumb">
-                        <button type="button" class="ep-view" data-view={img.src} aria-label={`See photo ${i + 1} big`}><img src={img.src} alt="" loading="lazy" /></button>
+                        <button type="button" class="ep-view" data-view={img.src} aria-label={`See photo ${i + 1} big`}><img src={thumbUrl(img.src)} alt="" loading="lazy" decoding="async" /></button>
                         <span class="ep-move"><button type="button" data-mv="-1" aria-label="Move earlier">&#8249;</button><button type="button" data-mv="1" aria-label="Move later">&#8250;</button></span>
                         {g.cat === 'hero' && <span class="ep-cover">Cover</span>}
                         <form action="/api/profile/images" method="POST" style="display:contents">
@@ -671,7 +672,7 @@ const REV_FIRST = 6;
                 {['About', 'Reviews', 'Photos', 'Book'].map((t, i) => <span data-pv2-tab={i === 0 ? 'on' : ''} style="font-size:.52rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:50px;border:1px solid rgba(110,84,56,.25)">{t}</span>)}
               </div>
               <div style="padding:12px 16px 18px;display:flex;gap:12px;align-items:flex-start">
-                <img src={aboutSrc} alt="" style="width:66px;height:82px;border-radius:12px;object-fit:cover;flex-shrink:0" />
+                <img src={thumbUrl(aboutSrc)} alt="" loading="lazy" decoding="async" style="width:66px;height:82px;border-radius:12px;object-fit:cover;flex-shrink:0" />
                 <div style="min-width:0">
                   <p data-pv-label="1" data-pv-about-label="1"></p>
                   <p data-pv-bio="1"></p>
@@ -700,7 +701,7 @@ const REV_FIRST = 6;
               <div style="padding:18px 20px">
                 <p data-pv-label="1" data-pv-about-label="1"></p>
                 <div style="display:flex;gap:12px;align-items:flex-start">
-                  <img src={aboutSrc} alt="" style="width:62px;height:62px;border-radius:10px;object-fit:cover;flex-shrink:0" />
+                  <img src={thumbUrl(aboutSrc)} alt="" loading="lazy" decoding="async" style="width:62px;height:62px;border-radius:10px;object-fit:cover;flex-shrink:0" />
                   <p data-pv-bio="1"></p>
                 </div>
               </div>
@@ -715,7 +716,7 @@ const REV_FIRST = 6;
                   <p data-pv-label="1" data-pv-gallery-label="1"></p>
                   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
                     {pvGallery.map((src) => (
-                      <div style="aspect-ratio:1;border-radius:4px;overflow:hidden"><img src={src} alt="" style="width:100%;height:100%;object-fit:cover;display:block" /></div>
+                      <div style="aspect-ratio:1;border-radius:4px;overflow:hidden"><img src={thumbUrl(src)} alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block" /></div>
                     ))}
                   </div>
                 </div>
@@ -778,6 +779,7 @@ const REV_FIRST = 6;
   </div>
 </div>
 
+<script is:inline src="/photo-prep.js"></script>
 <script is:inline define:vars={{ pvData }}>
 (() => {
   // Ported from the design's script: live preview, wording, bio count, strength,
@@ -921,28 +923,10 @@ const REV_FIRST = 6;
   });
 
   // images
-  const compressImage = (file, maxW, maxH, quality) => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > maxW || height > maxH) {
-        const ratio = Math.min(maxW / width, maxH / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) { resolve(file); return; }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => {
-        if (!blob) { resolve(file); return; }
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-      }, 'image/jpeg', quality);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+  // Shrunk in the browser with a ~400px small copy (public/photo-prep.js).
+  const preparePhoto = (file, max, quality) => (window.myahPhotos
+    ? window.myahPhotos.prepare(file, { max, quality })
+    : Promise.resolve({ full: file, thumb: null })).catch(() => ({ full: file, thumb: null }));
 
   const pic = q('[data-pic]');
   pic && pic.addEventListener('change', () => {
@@ -1032,8 +1016,9 @@ const REV_FIRST = 6;
       const details = q('[data-details-form]');
       const fd = new FormData(details);
       if (pic && pic.files && pic.files[0]) {
-        const c = await compressImage(pic.files[0], 1200, 1200, 0.85);
-        fd.set('profile_pic', c, c.name);
+        const c = await preparePhoto(pic.files[0], 1200, 0.85);
+        fd.set('profile_pic', c.full, c.full.name);
+        if (c.thumb) fd.set('profile_pic_sm', c.thumb, c.thumb.name);
       }
       let r = await fetch('/api/profile/update', { method: 'POST', body: fd });
       if (r.url.includes('error=')) errors.push('Failed to save details.');
@@ -1055,8 +1040,11 @@ const REV_FIRST = 6;
         const pfd = new FormData();
         pfd.set('_action', 'upload');
         pfd.set('category', cat);
-        const done = await Promise.all(files.map(f => compressImage(f, max, max, 0.82)));
-        done.forEach(f => pfd.append('files', f, f.name));
+        const done = await Promise.all(files.map(f => preparePhoto(f, max, 0.82)));
+        done.forEach((c, n) => {
+          pfd.append('files', c.full, c.full.name);
+          if (c.thumb) pfd.append('files_sm_' + n, c.thumb, c.thumb.name);
+        });
         r = await fetch('/api/profile/images', { method: 'POST', body: pfd });
         if (r.url.includes('error=')) errors.push('Failed to upload ' + cat + ' photos.');
       }
@@ -1107,7 +1095,7 @@ const REV_FIRST = 6;
   const detail = params.get('detail');
   const errs = {
     missing: 'Please fill in the required fields.',
-    file_too_large: 'Image must be under 5 MB.',
+    file_too_large: 'That photo is too large to upload. Please choose a smaller one.',
     upload: 'Upload error: ' + (detail || 'unknown'),
     server: 'Something went wrong. Please try again.'
   };

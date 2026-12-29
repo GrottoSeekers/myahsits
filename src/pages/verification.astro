@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../lib/thumb';
 // Data: the signed-in
 // profile's ID check
 // (id_check_status,
@@ -563,7 +564,7 @@ const shownUnlocks =
             <div style="background:#faf6ee;border:1px solid rgba(110,84,56,.25);border-radius:14px;padding:18px 20px">
               <div style="display:flex;gap:13px;align-items:center;margin-bottom:14px">
                 <div style="position:relative;flex-shrink:0">
-                  <img src={cardPic} alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35)" />
+                  <img src={thumbUrl(cardPic)} alt="" loading="lazy" decoding="async" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid rgba(110,84,56,.35)" />
                   <span style={cardTickStyle}>✓</span>
                 </div>
                 <div style="min-width:0">

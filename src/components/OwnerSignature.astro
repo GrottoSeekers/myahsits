@@ -1,4 +1,5 @@
 ---
+import { thumbUrl } from '../lib/thumb';
 // Premium owner page: the founders' page design for a home owner (owner,
 // 26 Oct 2026). One full-screen photo, a moving highlights strip, then tabs
 // for the home, pets, photos, open sits and contact, one panel at a time.
@@ -443,7 +444,7 @@ const title = p.name + ' — MYAH';
         <div class="og-pets">
           {p.pets.map((x) => (
             <article class="og-pet">
-              <div class="pic">{x.photo ? <img src={x.photo} alt={x.name} loading="lazy" /> : <span>{x.initials}</span>}</div>
+              <div class="pic">{x.photo ? <img src={thumbUrl(x.photo)} alt={x.name} loading="lazy" decoding="async" /> : <span>{x.initials}</span>}</div>
               <div class="body">
                 <h3>{x.name}</h3>
                 {x.line && <p class="line">{x.line}</p>}
@@ -460,7 +461,7 @@ const title = p.name + ' — MYAH';
       <section class="sg-panel" id="photos" role="tabpanel" hidden>
         <span class="lbl">{p.head.galleryLabel}</span>
         <h2 class="sg-h serif">{split(p.head.galleryTitle)[0]}{split(p.head.galleryTitle)[1] && <>{' '}<em>{split(p.head.galleryTitle)[1]}</em></>}</h2>
-        <div class="sg-grid">{p.gallery.map((g, i) => <button type="button" class={i === p.gallery.length - 1 ? [lastWideD && 'wide-d', lastWideM && 'wide-m'].filter(Boolean).join(' ') || undefined : undefined} style={`--i:${Math.min(i, 14)}`} data-lightbox={g.src} data-alt={g.alt} aria-label={g.cap || g.alt || 'Open photo'}><img src={g.src} alt={g.alt || ''} loading="lazy" />{g.cap && <span class="cap" aria-hidden="true"><b>{g.cap}</b></span>}</button>)}</div>
+        <div class="sg-grid">{p.gallery.map((g, i) => <button type="button" class={i === p.gallery.length - 1 ? [lastWideD && 'wide-d', lastWideM && 'wide-m'].filter(Boolean).join(' ') || undefined : undefined} style={`--i:${Math.min(i, 14)}`} data-lightbox={g.src} data-alt={g.alt} aria-label={g.cap || g.alt || 'Open photo'}><img src={g.src} alt={g.alt || ''} loading="lazy" decoding="async" />{g.cap && <span class="cap" aria-hidden="true"><b>{g.cap}</b></span>}</button>)}</div>
       </section>
     )}
 

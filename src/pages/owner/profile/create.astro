@@ -234,6 +234,7 @@ if (existing) {
   </main>
 </div>
 
+<script is:inline src="/photo-prep.js"></script>
 <script is:inline>
 (() => {
   const q = s => document.querySelector(s);
@@ -324,28 +325,10 @@ if (existing) {
   // Photos are shrunk in the browser before upload: phone photos are often
   // bigger than the 4.5 MB a single request can carry on Vercel.
   let compressed = null;
-  const compressImage = (file, maxW, maxH, quality) => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > maxW || height > maxH) {
-        const ratio = Math.min(maxW / width, maxH / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) { resolve(file); return; }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => {
-        if (!blob) { resolve(file); return; }
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
-      }, 'image/jpeg', quality);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
-  });
+  // Shrunk in the browser with a ~400px small copy (public/photo-prep.js).
+  const preparePhoto = (file, max, quality) => (window.myahPhotos
+    ? window.myahPhotos.prepare(file, { max, quality })
+    : Promise.resolve({ full: file, thumb: null })).catch(() => ({ full: file, thumb: null }));
 
   const file = q('[data-file]');
   const fileLabel = q('[data-file-label]');
@@ -362,15 +345,14 @@ if (existing) {
     if (state.pic) URL.revokeObjectURL(state.pic);
     state.pic = URL.createObjectURL(f);
     render();
-    compressed = null;
-    compressImage(f, 1200, 1200, 0.8).then(c => { compressed = c; }).catch(() => {});
+    compressed = preparePhoto(f, 1200, 0.8); // a promise; awaited on submit
   });
 
   const messages = {
     missing: 'Please fill in your name, profile URL and location.',
     slug_taken: 'That URL is already taken — try another.',
     slug_invalid: 'Your profile URL can only use lowercase letters, numbers and hyphens (no spaces).',
-    file_too_large: 'That photo is too large — please choose a smaller one.',
+    file_too_large: 'That photo is too large to upload. Please choose a smaller one.',
     server: 'Something went wrong. Please try again.'
   };
   const errEl = q('[data-form-error]');
@@ -399,7 +381,11 @@ if (existing) {
     submitBtn.disabled = true;
     show(true);
     const fd = new FormData(form);
-    if (compressed) fd.set('profile_pic', compressed, compressed.name);
+    if (compressed) {
+      const c = await compressed;
+      fd.set('profile_pic', c.full, c.full.name);
+      if (c.thumb) fd.set('profile_pic_sm', c.thumb, c.thumb.name);
+    }
     try {
       const res = await fetch(form.action, { method: 'POST', body: fd, redirect: 'follow' });
       if (res.status === 413) throw new Error('file_too_large');

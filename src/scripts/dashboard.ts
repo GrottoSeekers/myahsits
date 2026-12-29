@@ -3,6 +3,8 @@
 // Hooks: [data-tab], [data-panel], [data-share], [data-copy],
 // [data-loader], [data-msg-badge], [data-msg-toasts].
 
+import { thumbUrl } from '../lib/thumb';
+
 function initTabs() {
   const tabBtns = Array.from(document.querySelectorAll<HTMLElement>('[data-tab]'));
   const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-panel]'));
@@ -100,7 +102,7 @@ function initUnread() {
     if (!box) return;
     const s = m.sender || {};
     const av = s.profile_pic
-      ? '<img src="' + esc(s.profile_pic) + '" class="msg-toast-avatar" />'
+      ? '<img src="' + esc(thumbUrl(s.profile_pic)) + '" class="msg-toast-avatar" decoding="async" />'
       : '<div class="msg-toast-avatar-ph">' + esc((s.name || '?').charAt(0).toUpperCase()) + '</div>';
     const t = document.createElement('a');
     t.href = '/messages/' + m.conversation_id;
